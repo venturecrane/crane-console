@@ -117,13 +117,23 @@ SESSION_ID=$(jq -r '.session_id // empty' <<<"$INPUT" 2>/dev/null)
 # the worktree to get the shared .git, then derive canonical.
 COMMON_DIR=$(git -C "$WORKTREE_CWD" rev-parse --git-common-dir 2>/dev/null) || exit 0
 # common-dir is canonical/.git ; canonical toplevel is its parent.
-CANONICAL=$(cd "$WORKTREE_CWD" && cd "$COMMON_DIR" && cd .. && pwd)
+CANONICAL=$(cd "$WORKTREE_CWD" && cd "$COMMON_DIR" && cd .. && pwd -P) || exit 0
+# Physical paths on both sides, so a cwd reached through a symlink
+# (/tmp -> /private/tmp) still compares equal to the main checkout.
+WORKTREE_REAL=$(cd "$WORKTREE_CWD" 2>/dev/null && pwd -P) || WORKTREE_REAL="$WORKTREE_CWD"
 
 # Sanity: are we actually in a worktree? If WORKTREE_CWD == CANONICAL, the
 # tool didn't isolate (the silent-failure mode). Don't provision; let the
 # PreToolUse gate keep blocking.
-if [ "$WORKTREE_CWD" = "$CANONICAL" ]; then
+if [ "$WORKTREE_REAL" = "$CANONICAL" ]; then
   exit 0
+fi
+
+# A marker at the worktree's own toplevel (an older detector wrote one there
+# on SessionStart:compact) is stale: this session is isolated. Retire it.
+WT_TOPLEVEL=$(git -C "$WORKTREE_CWD" rev-parse --show-toplevel 2>/dev/null) || WT_TOPLEVEL=""
+if [ -n "$WT_TOPLEVEL" ] && [ "$WT_TOPLEVEL" != "$CANONICAL" ]; then
+  rm -f "$WT_TOPLEVEL/.claude/parallel-isolation-required-$SESSION_ID" 2>/dev/null || true
 fi
 
 # Logging dir.
