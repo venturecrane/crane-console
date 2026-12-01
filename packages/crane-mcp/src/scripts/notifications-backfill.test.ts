@@ -18,6 +18,8 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 import {
   runBackfill,
   parseNextLink,
@@ -41,7 +43,10 @@ interface MockRouteHandler {
   (req: { url: string; method: string; body: unknown }): MockResponse | Promise<MockResponse>
 }
 
-function makeFetch(routes: Record<string, MockRouteHandler>): {
+function makeFetch(
+  routes: Record<string, MockRouteHandler>,
+  { record = true }: { record?: boolean } = {}
+): {
   fetch: Fetch
   calls: Array<{ url: string; method: string; body: unknown }>
 } {
@@ -50,7 +55,7 @@ function makeFetch(routes: Record<string, MockRouteHandler>): {
     const url = typeof input === 'string' ? input : (input as URL).toString()
     const method = init?.method ?? 'GET'
     const body = init?.body ? JSON.parse(init.body as string) : null
-    calls.push({ url, method, body })
+    if (record) calls.push({ url, method, body })
 
     // Match by route prefix
     for (const [prefix, handler] of Object.entries(routes)) {
@@ -66,6 +71,16 @@ function makeFetch(routes: Record<string, MockRouteHandler>): {
     return new Response('not mocked: ' + url, { status: 404 })
   }
   return { fetch, calls }
+}
+
+/**
+ * A callable full garbage collection. Node only exposes `gc` behind
+ * --expose-gc; setting the flag at runtime and reading `gc` from a fresh
+ * context works without changing how vitest starts its workers.
+ */
+function exposeGc(): () => void {
+  setFlagsFromString('--expose-gc')
+  return runInNewContext('gc') as () => void
 }
 
 function silentLogger(): BackfillLogger {
@@ -442,82 +457,91 @@ describe('runBackfill — scalability', () => {
     let autoResolveCallCount = 0
     let githubApiCallCount = 0
 
-    const { fetch } = makeFetch({
-      '/admin/notifications/backfill-lock/acquire': () => ({
-        status: 200,
-        body: { acquired: true, lock: {} },
-      }),
-      '/admin/notifications/backfill-lock/release': () => ({
-        status: 200,
-        body: { released: true },
-      }),
-      '/admin/notifications/pending-matches': ({ url }) => {
-        pageCallCount++
-        const cursor = new URL(url, 'https://x').searchParams.get('cursor')
-        const pageNum = cursor ? parseInt(cursor, 10) : 0
-        const matches = Array.from({ length: PER_PAGE }, (_, i) => {
-          const wfId = pageNum * PER_PAGE + i + 1
+    const { fetch } = makeFetch(
+      {
+        '/admin/notifications/backfill-lock/acquire': () => ({
+          status: 200,
+          body: { acquired: true, lock: {} },
+        }),
+        '/admin/notifications/backfill-lock/release': () => ({
+          status: 200,
+          body: { released: true },
+        }),
+        '/admin/notifications/pending-matches': ({ url }) => {
+          pageCallCount++
+          const cursor = new URL(url, 'https://x').searchParams.get('cursor')
+          const pageNum = cursor ? parseInt(cursor, 10) : 0
+          const matches = Array.from({ length: PER_PAGE }, (_, i) => {
+            const wfId = pageNum * PER_PAGE + i + 1
+            return {
+              match_key: `gh:wf:venturecrane/crane-console:main:${wfId}`,
+              repo: 'venturecrane/crane-console',
+              branch: 'main',
+              workflow_id: wfId,
+              workflow_name: 'CI',
+              oldest_open_created_at: '2026-04-01T00:00:00Z',
+              count: 1,
+              match_key_version: 'v2_id',
+            }
+          })
+          const isLast = pageNum + 1 >= PAGES
           return {
-            match_key: `gh:wf:venturecrane/crane-console:main:${wfId}`,
-            repo: 'venturecrane/crane-console',
-            branch: 'main',
-            workflow_id: wfId,
-            workflow_name: 'CI',
-            oldest_open_created_at: '2026-04-01T00:00:00Z',
-            count: 1,
-            match_key_version: 'v2_id',
+            status: 200,
+            body: {
+              matches,
+              pagination: isLast ? undefined : { next_cursor: String(pageNum + 1) },
+            },
           }
-        })
-        const isLast = pageNum + 1 >= PAGES
-        return {
-          status: 200,
-          body: {
-            matches,
-            pagination: isLast ? undefined : { next_cursor: String(pageNum + 1) },
-          },
-        }
+        },
+        '/repos/venturecrane/crane-console/actions/workflows/': () => {
+          githubApiCallCount++
+          return {
+            status: 200,
+            headers: { 'x-ratelimit-remaining': '4000' },
+            body: {
+              total_count: 1,
+              workflow_runs: [
+                {
+                  id: 99999,
+                  run_started_at: '2026-04-08T01:00:00Z',
+                  html_url: 'https://example.com',
+                  status: 'completed',
+                  conclusion: 'success',
+                },
+              ],
+            },
+          }
+        },
+        '/notifications?status=new': ({ url }) => {
+          return {
+            status: 200,
+            body: {
+              notifications: [
+                ...Array.from({ length: 100 }, (_, i) => ({
+                  id: `notif_${url}_${i}`,
+                  created_at: '2026-04-01T00:00:00Z',
+                  match_key: `gh:wf:venturecrane/crane-console:main:${i + 1}`,
+                  run_started_at: '2026-04-01T00:00:00Z',
+                })),
+              ],
+            },
+          }
+        },
+        '/admin/notifications/': () => {
+          autoResolveCallCount++
+          return { status: 200, body: { ok: true, already_resolved: false } }
+        },
       },
-      '/repos/venturecrane/crane-console/actions/workflows/': () => {
-        githubApiCallCount++
-        return {
-          status: 200,
-          headers: { 'x-ratelimit-remaining': '4000' },
-          body: {
-            total_count: 1,
-            workflow_runs: [
-              {
-                id: 99999,
-                run_started_at: '2026-04-08T01:00:00Z',
-                html_url: 'https://example.com',
-                status: 'completed',
-                conclusion: 'success',
-              },
-            ],
-          },
-        }
-      },
-      '/notifications?status=new': ({ url }) => {
-        return {
-          status: 200,
-          body: {
-            notifications: [
-              ...Array.from({ length: 100 }, (_, i) => ({
-                id: `notif_${url}_${i}`,
-                created_at: '2026-04-01T00:00:00Z',
-                match_key: `gh:wf:venturecrane/crane-console:main:${i + 1}`,
-                run_started_at: '2026-04-01T00:00:00Z',
-              })),
-            ],
-          },
-        }
-      },
-      '/admin/notifications/': () => {
-        autoResolveCallCount++
-        return { status: 200, body: { ok: true, already_resolved: false } }
-      },
-    })
+      // The call log would hold all ~81,000 requests: the test's own
+      // retention, which the memory bound below must not count.
+      { record: false }
+    )
 
-    // Memory baseline before the run
+    // Measure what the run RETAINS, not garbage V8 has not collected yet.
+    // Raw heapUsed deltas swung from under 50MB to 116MB between runs of the
+    // same code, so the bound failed on GC timing rather than on a leak.
+    const gc = exposeGc()
+    gc()
     const memBefore = process.memoryUsage().heapUsed
 
     const startMs = Date.now()
@@ -530,7 +554,8 @@ describe('runBackfill — scalability', () => {
     )
     const elapsedMs = Date.now() - startMs
 
-    // Memory after
+    // Memory after, once garbage is collected
+    gc()
     const memAfter = process.memoryUsage().heapUsed
     const memDeltaBytes = memAfter - memBefore
 
@@ -539,12 +564,12 @@ describe('runBackfill — scalability', () => {
     expect(pageCallCount).toBe(PAGES) // exactly 270 cursor pages
     expect(githubApiCallCount).toBe(TOTAL) // one GH API call per unique match_key
 
-    // Memory delta should be bounded. The cursor-pagination + per-match
-    // processing pattern means we never hold more than one page (100 rows)
-    // of data in memory at a time. The plan called for < 5MB; we verify
-    // the actual delta is well below that. Heap measurement is noisy so
-    // we use a generous ceiling.
-    expect(memDeltaBytes).toBeLessThan(50 * 1024 * 1024) // < 50MB
+    // Retained memory should be bounded. The cursor-pagination + per-match
+    // processing pattern never holds more than one page (100 rows) at a
+    // time. Measured 2026-11-30: a clean run retains about -0.9MB; a run
+    // that keeps all 27,000 matches retains about +5.9MB. 2MB separates
+    // the two, so this fails on that leak and not on GC timing.
+    expect(memDeltaBytes).toBeLessThan(2 * 1024 * 1024) // < 2MB retained
 
     // Should complete in well under 60 seconds for 27,000 rows on a slow
     // machine. The plan said --max-runtime-minutes default is 30; we should
