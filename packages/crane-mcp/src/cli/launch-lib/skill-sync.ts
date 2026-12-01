@@ -76,6 +76,63 @@ function retireOwnedCommands(repoPath: string, owned: Set<string>): number {
   return retired
 }
 
+/**
+ * Skill names crane has retired, from config/retired-skills.json.
+ *
+ * Deleting a skill from crane-console is not enough: both launcher syncs only
+ * add and overwrite, so every venture keeps the copy it already has and keeps
+ * loading it. A retired name is removed from each venture on its next launch.
+ *
+ * First entry: `ship`, retired 2026-11-30 because Claude Code now ships a
+ * built-in /ship and refuses to load a project command of the same name.
+ */
+export function loadRetiredSkills(): string[] {
+  try {
+    const content = readFileSync(join(CRANE_CONSOLE_ROOT, 'config', 'retired-skills.json'), 'utf-8')
+    const names: unknown = JSON.parse(content)
+    return Array.isArray(names)
+      ? names.filter((n): n is string => typeof n === 'string' && /^[a-z0-9-]+$/.test(n))
+      : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Remove crane's mirrored copies of retired skills from a venture repo:
+ * `.claude/commands/<name>.md` and `.agents/skills/<name>/`.
+ *
+ * A venture that authored its own `.claude/skills/<name>/` is never touched:
+ * that path is not one this removes. A copy we cannot delete is not worth
+ * failing a launch over; the next launch tries again.
+ */
+export function retireRetiredSkills(repoPath: string, names: string[]): number {
+  let removed = 0
+  for (const name of names) {
+    for (const target of [
+      join(repoPath, '.claude', 'commands', `${name}.md`),
+      join(repoPath, '.agents', 'skills', name),
+    ]) {
+      if (!existsSync(target)) continue
+      try {
+        rmSync(target, { recursive: true, force: true })
+        removed++
+      } catch {
+        // Left in place; retried next launch.
+      }
+    }
+  }
+  return removed
+}
+
+/** Remove retired crane skills from a venture repo and say so when any went. */
+function removeRetiredSkills(repoPath: string): void {
+  const removed = retireRetiredSkills(repoPath, loadRetiredSkills())
+  if (removed > 0) {
+    console.log(`-> Removed ${removed} retired crane skill cop${removed > 1 ? 'ies' : 'y'}`)
+  }
+}
+
 /** Load VC-only skill names from config/skill-exclusions.json */
 function loadSkillExclusions(): Set<string> {
   try {
@@ -160,6 +217,7 @@ export function syncClaudeAssets(repoPath: string): void {
   const dirs = ['commands', 'agents'] as const
   let totalSynced = 0
   const totalRetired = retireOwnedCommands(resolvedRepo, owned)
+  removeRetiredSkills(resolvedRepo)
 
   for (const dir of dirs) {
     const sourceDir = join(resolvedConsole, '.claude', dir)
