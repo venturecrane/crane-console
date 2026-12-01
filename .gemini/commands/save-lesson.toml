@@ -43,7 +43,7 @@ Infer the following fields from the session transcript and environment:
 - `P1` — significant wasted time or correctness risk
 - `P2` — workflow friction
 
-**applies_when.skills** — list any skill names mentioned or invoked in the relevant session window (e.g., `["eos", "ship"]`). Omit if no specific skills are relevant.
+**applies_when.skills** — list any skill names mentioned or invoked in the relevant session window (e.g., `["eos", "sos"]`). Omit if no specific skills are relevant.
 
 **applies_when.commands** — list any CLI commands prominent in the relevant context (e.g., `["git", "wrangler"]`). Omit if none.
 
