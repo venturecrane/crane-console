@@ -19,7 +19,7 @@ All ventures are defined in `config/ventures.json`:
       "code": "vc",
       "name": "Venture Crane",
       "org": "venturecrane",
-      "capabilities": ["has_api", "has_database"]
+      "capabilities": ["has_api", "has_database", "has_portfolio_pages"]
     }
   ]
 }
@@ -38,6 +38,7 @@ All ventures are defined in `config/ventures.json`:
 
 - `has_api` - Venture has API endpoints (enables API documentation audit)
 - `has_database` - Venture has a database (enables schema documentation audit)
+- `has_portfolio_pages` - Venture keeps `product-overview.md`, `metrics.md` and `design-spec.md` in `docs/ventures/{code}/` (enables their audit)
 
 ## What Gets Updated
 
@@ -75,7 +76,7 @@ Run the `/new-venture` slash command in Claude Code.
   "code": "nv",
   "name": "New Venture",
   "org": "newventure",
-  "capabilities": ["has_api", "has_database"]
+  "capabilities": ["has_api", "has_database", "has_portfolio_pages"]
 }
 ```
 

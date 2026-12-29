@@ -543,7 +543,7 @@ else
          name: $name,
          org: $org,
          repos: [$repo],
-         capabilities: [],
+         capabilities: ["has_portfolio_pages"],
          portfolio: {
            status: "building",
            bvmStage: "IDEATION",

@@ -60,7 +60,6 @@ export default defineConfig({
                 },
               ],
             },
-            { label: 'SMD Services', items: [{ autogenerate: { directory: 'ventures/ss' } }] },
             { label: 'Draft Crane', items: [{ autogenerate: { directory: 'ventures/dc' } }] },
             { label: 'Kid Expenses', items: [{ autogenerate: { directory: 'ventures/ke' } }] },
             { label: 'Silicon Crane', items: [{ autogenerate: { directory: 'ventures/sc' } }] },

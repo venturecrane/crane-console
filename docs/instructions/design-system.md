@@ -28,7 +28,7 @@ Then the venture's spec (palette, tone, accessibility floor):
 crane_doc('{venture_code}', 'design-spec.md')
 ```
 
-Replace `{venture_code}` with the active venture: `vc`, `ke`, `dc`, `smd`, `sc`, `dfg`.
+Replace `{venture_code}` with the active venture: `vc`, `ke`, `dc`, `smd`, `sc`, `dfg`. SMD Services (`ss`) has no design spec here: read `docs/style/UI-PATTERNS.md` in ss-console instead.
 
 For Venture Crane's governance document (VC-specific):
 
