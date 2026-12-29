@@ -54,6 +54,31 @@ SESSION_ID=$(jq -r '.session_id // empty' <<<"$INPUT" 2>/dev/null) || exit 0
 # work to do — just exit silently.
 THIS_TOPLEVEL=$(git -C "$CWD" rev-parse --show-toplevel 2>/dev/null) || exit 0
 
+# Already isolated? SessionStart also fires on resume, /clear and /compact,
+# when the session may already be inside a linked worktree. Then there is
+# nothing to isolate, and a marker written at the worktree's own toplevel
+# wedged the session (2026-11-30): the gate denied every tool, and
+# EnterWorktree to the current directory errors. A linked worktree's toplevel
+# differs from the main checkout, which is the parent of the shared git dir.
+COMMON_DIR=$(git -C "$CWD" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || COMMON_DIR=""
+case "$COMMON_DIR" in
+  */.git) MAIN="${COMMON_DIR%/.git}" ;;
+  *) MAIN="$THIS_TOPLEVEL" ;; # bare repo or git < 2.31: previous behaviour
+esac
+CWD_REAL=$(cd "$CWD" 2>/dev/null && pwd -P) || CWD_REAL="$CWD"
+IN_WORKTREE=0
+case "$CWD_REAL/" in
+  "$MAIN/.claude/worktrees/"*) IN_WORKTREE=1 ;;
+esac
+if [ "$THIS_TOPLEVEL" != "$MAIN" ]; then
+  IN_WORKTREE=1
+fi
+if [ "$IN_WORKTREE" = "1" ]; then
+  # Retire any marker an older detector left at the worktree's toplevel.
+  rm -f "$THIS_TOPLEVEL/.claude/parallel-isolation-required-$SESSION_ID" 2>/dev/null || true
+  exit 0
+fi
+
 # This session's own pid is in $PPID? No — claude is the parent of the hook
 # script, so $PPID should be the claude process. We exclude it from peer
 # detection so we don't detect ourselves.
