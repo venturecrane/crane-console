@@ -48,7 +48,7 @@ Per-venture documentation aggregated at the hub for cross-venture visibility. Ea
 | ------------------ | -------------------------------------------------- | ------------ | --------- |
 | `ventures/{code}/` | Product overview, metrics, design spec per venture | Yes ({code}) | Yes       |
 
-**Required files per venture:** `product-overview.md`, `metrics.md`, `design-spec.md`, `index.md`
+**Required files per venture:** `product-overview.md`, `metrics.md`, `design-spec.md`, `index.md`. A venture without the `has_portfolio_pages` capability in `config/ventures.json` (SMD Services) keeps its own reference pages in its repo and has none here.
 
 ### Active Ephemeral
 
@@ -198,15 +198,15 @@ Exit codes: `0` = clean, `1` = warnings only, `2` = errors (missing required str
 
 Validates required documents exist in D1 and are not stale:
 
-| Document                            | Scope                         | Staleness |
-| ----------------------------------- | ----------------------------- | --------- |
-| `{venture}-project-instructions.md` | Per venture                   | 30 days   |
-| `{venture}-api.md`                  | Per venture (if has_api)      | 60 days   |
-| `{venture}-schema.md`               | Per venture (if has_database) | 60 days   |
-| `product-overview.md`               | Per venture                   | 90 days   |
-| `metrics.md`                        | Per venture                   | 60 days   |
-| `design-spec.md`                    | Per venture                   | 90 days   |
-| `company-overview.md`               | Global                        | 180 days  |
+| Document                            | Scope                                | Staleness |
+| ----------------------------------- | ------------------------------------ | --------- |
+| `{venture}-project-instructions.md` | Per venture                          | 30 days   |
+| `{venture}-api.md`                  | Per venture (if has_api)             | 60 days   |
+| `{venture}-schema.md`               | Per venture (if has_database)        | 60 days   |
+| `product-overview.md`               | Per venture (if has_portfolio_pages) | 90 days   |
+| `metrics.md`                        | Per venture (if has_portfolio_pages) | 60 days   |
+| `design-spec.md`                    | Per venture (if has_portfolio_pages) | 90 days   |
+| `company-overview.md`               | Global                               | 180 days  |
 
 New requirements are seeded automatically via `ensureDefaultsSeeded` in `audit.ts` - no manual admin API calls needed when the defaults list expands.
 

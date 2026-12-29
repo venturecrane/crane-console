@@ -33,7 +33,7 @@ Every venture in this portfolio runs on the same model: the Captain sets directi
 ## Venture Entry Points
 
 - **[Venture Crane](vc/product-overview.md)** - AI-native venture studio infrastructure: session management, context persistence, fleet orchestration, and agent tooling.
-- **[SMD Services](ss/product-overview.md)** - Operations consulting for growing businesses, delivered at AI-native speed.
+- **SMD Services** (documented in its own handbook, ss-console `docs/handbook/`) - Operations consulting for growing businesses, delivered at AI-native speed.
 - **[Draft Crane](dc/product-overview.md)** - Structured writing environment for experts turning their knowledge into publishable nonfiction books.
 - **[Kid Expenses](ke/product-overview.md)** - Expense tracking for co-parents: log, split, and settle child-related costs without conflict.
 - **[Silicon Crane](sc/product-overview.md)** - Validation-as-a-Service: structured 30-day sprints that produce Go/Kill/Pivot decisions with real market evidence.

@@ -23,7 +23,7 @@
       "name": "Venture Crane",
       "org": "venturecrane",
       "repos": ["crane-console", "vc-web"],
-      "capabilities": ["has_api", "has_database"],
+      "capabilities": ["has_api", "has_database", "has_portfolio_pages"],
       "portfolio": {
         "status": "internal",
         "bvmStage": null,
@@ -39,7 +39,7 @@
       "name": "Silicon Crane",
       "org": "venturecrane",
       "repos": ["sc-console"],
-      "capabilities": ["has_api", "has_database"],
+      "capabilities": ["has_api", "has_database", "has_portfolio_pages"],
       "portfolio": {
         "status": "building",
         "bvmStage": "IDEATION",
@@ -55,7 +55,7 @@
       "name": "Durgan Field Guide",
       "org": "venturecrane",
       "repos": ["dfg-console"],
-      "capabilities": ["has_api", "has_database"],
+      "capabilities": ["has_api", "has_database", "has_portfolio_pages"],
       "portfolio": {
         "status": "building",
         "bvmStage": "PROTOTYPE",
@@ -71,7 +71,7 @@
       "name": "Kid Expenses",
       "org": "venturecrane",
       "repos": ["ke-console"],
-      "capabilities": ["has_api", "has_database"],
+      "capabilities": ["has_api", "has_database", "has_portfolio_pages"],
       "portfolio": {
         "status": "building",
         "bvmStage": "PROTOTYPE",
@@ -87,7 +87,7 @@
       "name": "SMD Ventures",
       "org": "venturecrane",
       "repos": [],
-      "capabilities": [],
+      "capabilities": ["has_portfolio_pages"],
       "portfolio": {
         "status": "internal",
         "bvmStage": null,
@@ -119,7 +119,7 @@
       "name": "Draft Crane",
       "org": "venturecrane",
       "repos": ["dc-console"],
-      "capabilities": ["has_api", "has_database"],
+      "capabilities": ["has_api", "has_database", "has_portfolio_pages"],
       "portfolio": {
         "status": "building",
         "bvmStage": "PROTOTYPE",
