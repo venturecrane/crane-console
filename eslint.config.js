@@ -1,6 +1,7 @@
 import { venturecraneEslintConfig } from '@venturecrane/eslint-config'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
+import tseslint from 'typescript-eslint'
 
 const tsconfigRootDir = dirname(fileURLToPath(import.meta.url))
 
@@ -29,6 +30,13 @@ export default venturecraneEslintConfig({
           },
         ],
       },
+    },
+    {
+      // The root install does not include site/'s packages, so CI cannot
+      // resolve the `astro/tsconfigs/strict` its tsconfig extends. Lint the
+      // file without type information instead of failing to parse it.
+      files: ['site/astro.config.mjs'],
+      ...tseslint.configs.disableTypeChecked,
     },
     {
       ignores: [
