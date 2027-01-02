@@ -170,3 +170,28 @@ describe('buildChildEnv GitHub token clearing', () => {
     expect(env.GH_TOKEN).toBe('ghp_live')
   })
 })
+
+describe('buildChildEnv MCP tool loading', () => {
+  const originalEnv = process.env
+
+  beforeEach(() => {
+    process.env = { ...originalEnv }
+  })
+
+  afterEach(() => {
+    process.env = originalEnv
+  })
+
+  it("turns on-demand loading on even when an outer launch exported 'false'", async () => {
+    const { buildChildEnv } = await import('./launch-lib.js')
+    process.env.ENABLE_TOOL_SEARCH = 'false'
+
+    const env = buildChildEnv(
+      {},
+      {},
+      { code: 'vc', name: 'Venture Crane', repoName: 'crane-console' }
+    )
+
+    expect(env.ENABLE_TOOL_SEARCH).toBe('true')
+  })
+})

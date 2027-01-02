@@ -464,6 +464,24 @@ describe('setupClaudeMcp', () => {
     expect(written.projects['/fake/repo']).toEqual({ hasTrustDialogAccepted: true })
   })
 
+  it('carries alwaysLoad into an older user-scope entry so crane tools are never deferred', () => {
+    mockFs({
+      claudeConfig: {
+        projects: { '/fake/repo': { hasTrustDialogAccepted: true } },
+        mcpServers: { crane: USER_CRANE },
+      },
+      source: { mcpServers: { crane: { ...CRANE_ENTRY, alwaysLoad: true } } },
+      target: { mcpServers: {} },
+    })
+
+    setupClaudeMcp('/fake/repo')
+
+    expect(lastWrittenJson(CLAUDE_CONFIG_PATH).mcpServers.crane).toEqual({
+      ...USER_CRANE,
+      alwaysLoad: true,
+    })
+  })
+
   it('does not rewrite ~/.claude.json when the user-scope crane entry already matches', () => {
     mockFs({
       // Same entry, different key order: still equal.

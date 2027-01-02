@@ -3,7 +3,8 @@
     "crane": {
       "command": "crane-mcp",
       "args": [],
-      "env": {}
+      "env": {},
+      "alwaysLoad": true
     }
   }
 }

@@ -291,7 +291,13 @@ export function buildChildEnv(
     // interactive `infisical secrets ...` still works for humans.
     CRANE_AGENT: '1',
     MCP_TIMEOUT: process.env.MCP_TIMEOUT ?? '30000',
-    ENABLE_TOOL_SEARCH: 'false',
+    // Load MCP tool schemas on demand. 'false' (2026-04, #441) put every
+    // server's schemas in every session because agents could not find the
+    // deferred crane_* tools and reported crane as disconnected. Crane now
+    // opts out of deferral itself (`alwaysLoad` in .mcp.json), so only the
+    // other servers are deferred. Set explicitly so a nested launch does not
+    // inherit an old 'false'.
+    ENABLE_TOOL_SEARCH: 'true',
   }
 }
 
